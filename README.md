@@ -28,11 +28,13 @@ The website serves as a central place to present research projects, publications
 docs/
 ├── assets/
 │   ├── css/
+│   ├── figures/
 │   ├── images/
 │   ├── js/
 │   └── pdf/
 ├── projects/
 ├── writing/
+├── CNAME
 ├── index.html
 ├── projects.html
 ├── publications.html
@@ -67,7 +69,7 @@ Open the `docs/` directory with your preferred editor and launch `index.html` us
 
 The website is deployed using **GitHub Pages**.
 
-Any changes pushed to the main branch are automatically published.
+Any changes pushed to the `master` branch are automatically published.
 
 ## Author
 
