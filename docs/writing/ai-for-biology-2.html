@@ -124,7 +124,7 @@
 <p>
     For untargeted metabolomics, CCS is a real win. The
     <a href="https://www.nature.com/articles/s41587-019-0344-8"
-       target="_blank" rel="noopener">P天尊rn et al. (2017)</a>
+       target="_blank" rel="noopener">Pärn et al. (2017)</a>
     paper in <em>Nature Methods</em> showed that combining MS<sup>1</sup>
     with predicted CCS eliminates most false-positive metabolite
     identifications in typical plasma samples.
@@ -155,7 +155,7 @@
   <g>
     <rect x="240" y="160" width="80" height="30" fill="#94a3b8"/>
     <text x="280" y="155" text-anchor="middle" class="num">2.4k</text>
-    <text x="280" y="210" text-anchor="middle" class="lbl">P天尊rn (2017)</text>
+    <text x="280" y="210" text-anchor="middle" class="lbl">Pärn (2017)</text>
   </g>
   <g>
     <rect x="350" y="100" width="80" height="90" fill="#60a5fa"/>
@@ -188,10 +188,10 @@
 <p>
     METLIN-CCS was published in 2019 by
     <a href="https://doi.org/10.1038/s41587-019-0344-8"
-       target="_blank" rel="noopener">P天尊rn et al. (2019)</a> and
+       target="_blank" rel="noopener">Pärn et al. (2019)</a> and
     contains <strong>61,863 molecules</strong> with experimental CCS
     measured on a standardized travelling-wave IMS. Compared to earlier
-    databases — Agilent (~500), the original P天尊rn (~2.4k),
+    databases — Agilent (~500), the original Pärn (~2.4k),
     <a href="https://ccsbase.net/" target="_blank" rel="noopener">CCSBase</a>
     (~5.6k) — METLIN-CCS is huge for this field.
 </p>
@@ -231,7 +231,7 @@
 <p>
     Before training any network, the baseline you should beat is the
     <a href="https://pubs.acs.org/doi/10.1021/acs.analchem.5b02510"
-       target="_blank" rel="noopener">P天尊rn 2015 regression</a>:
+       target="_blank" rel="noopener">Pärn 2015 regression</a>:
     a Random Forest on classical molecular descriptors (around 200
     physico-chemical features from RDKit) supplemented with charge and
     adduct flags. On a stratified split of METLIN-CCS, this baseline
@@ -241,7 +241,7 @@
 </p>
 
 <p>
-    That tiny margin hides a lot of churn. The P天尊rn baseline is fast,
+    That tiny margin hides a lot of churn. The Pärn baseline is fast,
     deterministic, doesn't need a GPU and has been used in production
     for years. If your fancy GNN beats it by 0.2%, you have not shown
     practical value yet — you've shown parity.
@@ -263,7 +263,7 @@
 
 <ol>
     <li><strong>MLP on RDKit descriptors.</strong> Surprisingly close to
-    the P天尊rn baseline, but with a smoother loss landscape.</li>
+    the Pärn baseline, but with a smoother loss landscape.</li>
     <li><strong>1D-CNN over Morgan fingerprints.</strong> Marginally
     better, especially on large metabolites.</li>
     <li><strong>SMILES Transformer.</strong> Got within 0.4% of the
@@ -418,8 +418,8 @@
 <h2>References</h2>
 
 <ol>
-    <li>P天尊rn, J. C. et al. <em>Nature Methods</em> 2017 — IMS-derived CCS for routine metabolomics. <a href="https://www.nature.com/articles/nmeth.4409">link</a></li>
-    <li>P天尊rn, J. C. et al. <em>Nature Biotechnology</em> 2019 — METLIN-CCS release. <a href="https://doi.org/10.1038/s41587-019-0344-8">link</a></li>
+    <li>Pärn, J. C. et al. <em>Nature Methods</em> 2017 — IMS-derived CCS for routine metabolomics. <a href="https://www.nature.com/articles/nmeth.4409">link</a></li>
+    <li>Pärn, J. C. et al. <em>Nature Biotechnology</em> 2019 — METLIN-CCS release. <a href="https://doi.org/10.1038/s41587-019-0344-8">link</a></li>
     <li>Ramajo-Fernández, G. et al. <em>IWBBIO 2024</em> — Training deep-learning networks on METLIN-CCS. <a href="https://doi.org/10.1007/978-3-031-64636-2_17">link</a></li>
     <li>RDKit: open-source cheminformatics. <a href="https://www.rdkit.org/">link</a></li>
     <li>Mobus, M. et al. CCSBase, 2019. <a href="https://ccsbase.net/">link</a></li>
