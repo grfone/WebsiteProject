@@ -775,12 +775,13 @@ pre.code code{ background:none; padding:0; color:inherit; font-family:inherit; }
     margin:1.5rem 0 2.5rem;
 }
 
+.tldr-box h2,
 .tldr-box h3{
     font-size:0.78rem;
     text-transform:uppercase;
     letter-spacing:0.12em;
     color:var(--primary);
-    margin-bottom:0.6rem;
+    margin:0 0 0.6rem;
 }
 
 .tldr-box ul{
