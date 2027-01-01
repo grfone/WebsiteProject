@@ -400,6 +400,35 @@ footer{
     display:none;
 }
 
+/* Back-to-top button: main.js toggles .visible after 500px of scroll */
+#top-btn{
+    display:none;
+    position:fixed;
+    bottom:2rem;
+    right:2rem;
+    z-index:100;
+    width:2.75rem;
+    height:2.75rem;
+    border:1px solid var(--border);
+    border-radius:50%;
+    background:var(--surface);
+    color:var(--text);
+    font-size:1.1rem;
+    line-height:1;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+}
+
+#top-btn.visible{
+    display:block;
+}
+
+/* Current-page highlight: main.js adds .active to the matching nav link */
+nav a.active{
+    color:var(--primary);
+    font-weight:600;
+}
+
 /* ---------- Mobile ---------- */
 
 @media (max-width:768px){
