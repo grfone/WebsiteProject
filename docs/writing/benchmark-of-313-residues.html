@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        The Answer to My Own Question Was a Benchmark of 313 Residues |
+        Guillermo Ramajo Fernández
+    </title>
+
+    <meta name="description"
+        content="Answering my own question about alanine-scan data: the hot-spot literature trains on 313 residues from 34 complexes while SKEMPI 2.0 holds 7,085 mutations, and the binding constraint is the labels, not the model class.">
+
+    <meta property="og:title" content="The Answer to My Own Question Was a Benchmark of 313 Residues">
+    <meta property="og:description" content="The binding constraint for protein-protein interaction hot-spot prediction is a curation gap, not a modelling gap.">
+    <meta property="og:type" content="article">
+    <meta property="article:published_time" content="2026-11-30">
+    <meta property="article:author" content="Guillermo Ramajo Fernández">
+
+    <link rel="icon" href="../assets/images/favicon.ico">
+    <link rel="stylesheet" href="../assets/css/style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+</head>
+
+<body>
+
+<header>
+
+    <nav>
+
+        <div class="logo">
+            <a href="../index.html" style="color:inherit;">GRF</a>
+        </div>
+
+        <button id="menu-btn" aria-label="Open navigation">☰</button>
+
+        <ul id="nav-menu">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="../projects.html">Projects</a></li>
+            <li><a href="../publications.html">Publications</a></li>
+            <li><a href="../writing.html">Writing</a></li>
+            <li><a href="../about.html">About</a></li>
+            <li><a href="../cv.html">CV</a></li>
+            <li><a href="../contact.html">Contact</a></li>
+        </ul>
+
+    </nav>
+
+</header>
+
+<main class="container">
+
+<article>
+
+<header class="article-header">
+
+    <div class="meta">
+        <span>November 30, 2026</span>
+        <span class="dot">·</span>
+        <span>Research note</span>
+        <span class="dot">·</span>
+        <span class="reading-time">~ 20 min read</span>
+    </div>
+
+    <h1>The Answer to My Own Question Was a Benchmark of 313 Residues</h1>
+
+    <p class="lede">
+        I asked in public whether anyone had trained a contrastive head on alanine-scanning data. The answer existed, and it is older than the question: the best hot-spot predictors train on 313 residues, and the best predictor available is barely better than buried-surface area.
+    </p>
+
+    <div class="author-byline">
+        <div class="avatar">GRF</div>
+        <div>
+            <strong style="color:var(--text);">Guillermo Ramajo Fernández</strong>
+            · AI Research Scientist, Universidad CEU San Pablo
+        </div>
+    </div>
+
+</header>
+
+<div class="tldr-box">
+    <h2>In short</h2>
+    <ul>
+        <li>The best published hot-spot predictor reaches F1 0.70 on a held-out set; eleven methods tested land between 0.34 and 0.70.</li>
+        <li>SKEMPI 2.0 holds 7,085 curated mutations — roughly twenty times the set the hot-spot literature trains on.</li>
+        <li>Solvent exposure alone reaches AUC 0.646 on the independent test set; a combined gradient-boosting model reaches 0.769.</li>
+        <li>The constraint is label curation, not the model class: a good dataset is worth more than a new network.</li>
+    </ul>
+</div>
+
+<p class="post-figure" style="text-align:center;">
+    <img src="../assets/images/article-313-residues.png"
+         alt="Cover: The answer was 313 residues"
+         class="article-image" style="max-width:100%;">
+</p>
+
+<p>
+    The last edition ended with a question I have been thinking about every day since, and I want to start by repeating it exactly, because the answer turned out to be more interesting than the question.
+</p>
+
+<p>
+    Has anyone benchmarked a contrastive head trained on alanine-scanning data, as a way to bias the model's contact probabilities toward affinity-critical residues? And is that gain larger than the gain from better MSA subsampling?
+</p>
+
+<p>
+    I also said I was hoping to be wrong. Here is where I was wrong, and where I was not.
+</p>
+
+<p>
+    The short answer to the first half: yes, this has been benchmarked, and the benchmark is old enough that I should have found it before I asked. The answer to the second half is the part I did not expect, and it is not good news for the field.
+</p>
+
+<h2>What I found, and what it cost</h2>
+
+<p>
+    The reference is a 2018 survey in Molecules by Shao Liu, Chuyao Liu and Lei Deng, on machine-learning methods for protein-protein interaction hot spot prediction. What makes it worth your attention is that it is not only a survey. The authors built their own benchmark and re-ran the existing published methods on it, on a test set none of them had seen.
+</p>
+
+<p>
+    Their training set - they call it HB34 - is 34 protein complexes and 313 alanine-mutated interface residues. Of those, 133 are hot spots by the usual threshold of dDG of at least 2 kcal/mol, and 180 are not. They removed homologous proteins with CD-HIT. Their independent test set, BID18, is 18 complexes and 127 mutated residues, 39 of them hot spots, with no homology to the training set. That is the evaluation I care about: train on one set of complexes, predict on structures the model has never seen.
+</p>
+
+<p>
+    Now the number that stopped me.
+</p>
+
+<p>
+    On that independent test, the best published hot-spot predictor reaches an F1 of 0.70. The best machine-learning model the authors built themselves reaches 0.597. Every method they tested - eleven of them, from the knowledge-based potentials to SVMs, random forests, gradient boosting and Bayesian networks - lands between 0.34 and 0.70.
+</p>
+
+<p>
+    So: the entire published literature on predicting which interface residue carries the binding fits in a band about a third of an F1 wide. The best MCC on the independent set is 0.57, which for people who do not speak the dialect means the predictor is better than chance and nowhere near decisive. The worst is 0.17.
+</p>
+
+<p>
+    Now, the part I want to be careful about, because it is easy to overclaim. A hot-spot predictor is a classifier over interface residues, and its F1 is computed on a specific benchmark with a specific definition of a hot spot. It is not directly comparable to the "is the hotspot in the top 20% of predicted contacts" number I gave you last time. What it IS directly comparable to is every other hot-spot predictor, and by that measure the field's own methods are close together, and they are all well short of what the practice would need.
+</p>
+
+<h2>Why the ceiling is where it is</h2>
+
+<p>
+    Here is the part that answers my question, and it is not about contrastive heads at all.
+</p>
+
+<p>
+    The authors say plainly that the experimental data are the bottleneck: the amount of alanine-scanning data is very limited, which means there is a lack of large benchmark datasets, and they observe that the performance of each 10-fold cross-validation varies on repetition. They also flag the imbalance problem - far fewer hot spots than non-hot spots - and note that with a small number of samples and a large number of features, these methods overfit easily.
+</p>
+
+<p>
+    Now put that next to the other number I found, and the picture sharpens.
+</p>
+
+<p>
+    SKEMPI 2.0, the public database of binding free energy changes upon mutation, was updated in 2019 by Jankauskaite and colleagues. It now holds 7,085 manually curated mutations, a 133% increase over the previous version, with kinetics for 1,844 of them, enthalpy and entropy for 443, and 440 mutations that abolish detectable binding entirely.
+</p>
+
+<p>
+    That is the resource I was telling you to go and buy. It exists, it is public, and it is roughly twenty times bigger than the set that the hot-spot literature trains on.
+</p>
+
+<p>
+    But look at what happens when you take the best available feature class and the best available algorithm and put them on the independent test set.
+</p>
+
+<p>
+    The authors' own gradient-boosting model with all feature categories combined reaches an AUC of 0.769 and an F1 of 0.597. The best published method, HEP, reaches an F1 of 0.70.
+</p>
+
+<p>
+    And the single most instructive row in the whole paper is this one: solvent exposure as a standalone feature, on the independent test set, gives an AUC of 0.646. Solvent-accessible surface area alone gives 0.693.
+</p>
+
+<p>
+    Those two features are old. They are what you compute from a structure with no learning involved at all.
+</p>
+
+<p>
+    A carefully engineered gradient-boosting model trained on alanine scans beats "how buried is this residue" by about twelve points of AUC, on data it has never seen.
+</p>
+
+<p>
+    That is the answer to my question. Not "nobody has done it" - they have, and it works. The answer is that a decade of method work on this problem has produced a model that is barely better than a geometric heuristic, and the review's own explanation is the label scarcity rather than the architecture. The most interesting line in their discussion is that no single feature can fully identify energy hot spots, and that the spatial arrangement of residues has not been well exploited by the existing statistical and structural encodings.
+</p>
+
+<p>
+    Which is, I think, the actual opening.
+</p>
+
+<h2>What I think this means</h2>
+
+<p>
+    Let me be precise about what I am claiming, because I have been careful in this field and I would rather be boring and correct than exciting and wrong.
+</p>
+
+<p>
+    I am not claiming that contrastive training on alanine-scan data would not help. It plausibly would. I am claiming that the measurement of what the field actually knows about this problem suggests the binding constraint is not the model class, and that nobody should spend a year building a contrastive head on the strength of the reasoning in my last edition.
+</p>
+
+<p>
+    The honest framing is this. There is a public database with 7,085 alanine-scan mutations in it. The best method in the literature trains on 313 interface residues from 34 complexes. The gap between those two numbers is not a modelling gap. It is a curation gap, and it is the kind of gap that closes by doing unglamorous work - curating the existing measurements consistently, reconciling the different dDG thresholds labs use, and agreeing on what a hot spot is.
+</p>
+
+<p>
+    Notice that this is the same shape of argument as the last edition, one level down. There I said that the structure model knows the geometry but not the energy, and that the missing information was a few hundred measurements. Here is the follow-up I did not expect to need: the measurements are not missing so much as they are unassembled, and the field is training on a twentieth of the ones that already exist.
+</p>
+
+<h2>Two things I would still like to know</h2>
+
+<p>
+    The first is the one I asked last time, and it is now narrower. Not "has anyone trained a contrastive head on alanine-scan data" - yes, in the classical hot-spot literature, and the answer is that gradient boosting on hand-crafted features is roughly the state of the art. But has anyone taken the specific step of using alanine scans to re-rank the contacts of a foundation-model-predicted interface, where the structure comes from AF3 and the labels come from SKEMPI? I have not found it, and if it exists I would like to know. It seems like the natural thing to try, given that the predicted interface and the measured energies are the two halves of the problem.
+</p>
+
+<p>
+    The second is about the dataset itself, and it is a question for anyone who has curated alanine-scanning data.
+</p>
+
+<p>
+    SKEMPI 2.0 holds 7,085 mutations with 1,844 carrying kinetics and 443 carrying enthalpy and entropy. The hot-spot literature trains on 313 residues from 34 complexes. What would it take to assemble a benchmark from the mutations that already exist - a consistent dDG threshold, a consistent definition of the interface, non-homologous train and test splits - that is twenty times the size of HB34?
+</p>
+
+<p>
+    Because if the constraint is really the labels, then the most valuable thing anyone in this field can do this year is not a new network. It is a good dataset.
+</p>
+
+<h2>And the failure cases I promised to look for</h2>
+
+<p>
+    I said I was also interested in the interface a structure model got wrong, and the hot spot it ranked first that turned out to be worth nothing. I want to close that loop honestly rather than leave it hanging.
+</p>
+
+<p>
+    The benchmark I read does not give me that, because it does not compare against a structure model's contact ranking - it compares hot-spot predictors against each other on the same complexes. So I do not have a published failure case to point you at, and I am not going to invent one.
+</p>
+
+<p>
+    What I can say is that the gap is structural. A hot-spot predictor trained on alanine scans and a foundation model's contact ranking are not measuring the same thing, and the review's best MCC of 0.57 on held-out complexes tells you how much room is left before that comparison is worth making at all. The failure case I was looking for is probably in the gap between those two numbers, and I am now looking for it in a different way - which is the point of having asked the question in public.
+</p>
+
+<section class="references">
+
+<h2>References</h2>
+
+<ol>
+    <li>Liu, S., Liu, C. &amp; Deng, L. Molecules 2018, 23(10):2535 — Machine Learning Approaches for Protein-Protein Interaction Hot Spot Prediction. <a href="https://doi.org/10.3390/molecules23102535" target="_blank" rel="noopener">doi.org/10.3390/molecules23102535</a></li>
+    <li>Jankauskaitė, J. et al. Bioinformatics 2019, 35(3):462 — SKEMPI 2.0: an updated benchmark of changes in protein-protein binding energy, kinetics and thermodynamics upon mutation. <a href="https://doi.org/10.1093/bioinformatics/bty635" target="_blank" rel="noopener">doi.org/10.1093/bioinformatics/bty635</a></li>
+</ol>
+
+</section>
+
+<div class="series-pager">
+    <a href="it-finds-the-interface-it-misses-the-hotspot.html">
+        <span class="label">Previous</span>
+        <span class="title">Finds the interface, misses the hotspot</span>
+    </a>
+    <a href="the-code-that-never-ran.html">
+        <span class="label">Next</span>
+        <span class="title">The code that never ran</span>
+    </a>
+</div>
+
+</article>
+
+</main>
+
+<footer>
+
+    <div class="container">
+        <p>© <span id="year"></span> Guillermo Ramajo Fernández</p>
+    </div>
+
+</footer>
+
+<script src="../assets/js/main.js"></script>
+
+</body>
+
+</html>

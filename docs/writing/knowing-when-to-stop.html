@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        The Hard Part Isn&#x27;t Generation, It&#x27;s Knowing When to Stop |
+        Guillermo Ramajo Fernández
+    </title>
+
+    <meta name="description"
+        content="A protein design model generates thousands of plausible sequences and nothing in it is willing to say no. The scarce resource in AI for biology is a negative signal — and biology is drowning in negative evidence nobody trains on.">
+
+    <meta property="og:title" content="The Hard Part Isn&#x27;t Generation, It&#x27;s Knowing When to Stop">
+    <meta property="og:description" content="Confidence is not discrimination: why a useful negative signal is a systems problem, not a model problem.">
+    <meta property="og:type" content="article">
+    <meta property="article:published_time" content="2026-10-18">
+    <meta property="article:author" content="Guillermo Ramajo Fernández">
+
+    <link rel="icon" href="../assets/images/favicon.ico">
+    <link rel="stylesheet" href="../assets/css/style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+</head>
+
+<body>
+
+<header>
+
+    <nav>
+
+        <div class="logo">
+            <a href="../index.html" style="color:inherit;">GRF</a>
+        </div>
+
+        <button id="menu-btn" aria-label="Open navigation">☰</button>
+
+        <ul id="nav-menu">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="../projects.html">Projects</a></li>
+            <li><a href="../publications.html">Publications</a></li>
+            <li><a href="../writing.html">Writing</a></li>
+            <li><a href="../about.html">About</a></li>
+            <li><a href="../cv.html">CV</a></li>
+            <li><a href="../contact.html">Contact</a></li>
+        </ul>
+
+    </nav>
+
+</header>
+
+<main class="container">
+
+<article>
+
+<header class="article-header">
+
+    <div class="meta">
+        <span>October 18, 2026</span>
+        <span class="dot">·</span>
+        <span>Essay</span>
+        <span class="dot">·</span>
+        <span class="reading-time">~ 13 min read</span>
+    </div>
+
+    <h1>The Hard Part Isn&#x27;t Generation, It&#x27;s Knowing When to Stop</h1>
+
+    <p class="lede">
+        Take a protein design model. It generates thousands of plausible sequences, every one of them chemically reasonable, structurally stable, and completely wrong. Confidence is not the problem; nothing in the model is willing to say no.
+    </p>
+
+    <div class="author-byline">
+        <div class="avatar">GRF</div>
+        <div>
+            <strong style="color:var(--text);">Guillermo Ramajo Fernández</strong>
+            · AI Research Scientist, Universidad CEU San Pablo
+        </div>
+    </div>
+
+</header>
+
+<div class="tldr-box">
+    <h2>In short</h2>
+    <ul>
+        <li>The models do not have a proposal shortage. Five foundation models compared on one target set agreed on top-10 candidates less than you would hope.</li>
+        <li>Biology is drowning in negative evidence — pockets that are not conserved, poses that are unphysical, assays confounded by aggregation — and almost none of it is in a training set.</li>
+        <li>A useful negative signal has to be specific, cheap, calibrated against something you already trust, and swappable.</li>
+        <li>Measuring discrimination requires building the evaluation set yourself, which is why almost nobody does it.</li>
+    </ul>
+</div>
+
+<p class="post-figure" style="text-align:center;">
+    <img src="../assets/images/article-knowing-when-to-stop.jpg"
+         alt="Cover: illustration for the piece on knowing when to stop"
+         class="article-image" style="max-width:100%;">
+</p>
+
+<p>
+    In the last edition I argued that the interesting question in AI for biology is shifting from how powerful a biological model can be to what we build around it. I want to stay on that thread for one more issue, because the follow-up question is the part I actually spend my week on.
+</p>
+
+<p>
+    Here is the setup. Take a protein design model. It generates thousands of plausible sequences. Every one of them is chemically reasonable, structurally stable, and completely wrong.
+</p>
+
+<h2>Generation Is Not the Bottleneck</h2>
+
+<p>
+    The models got very good at proposing. Boltz-2, ESM-3, the diffusion-based binders, the molecular foundation models from the last two years — they do not have a proposal shortage. If anything they have the opposite problem.
+</p>
+
+<p>
+    I have run comparisons across five molecular foundation models on the same target set, and the recurring observation is that top-ranked candidates from different models often overlap less than you would hope. Two models, both strong, both ranking "their" top ten highly, and the intersection is small. Every one of them is confident.
+</p>
+
+<p>
+    Confidence is not the problem. The problem is that confidence here is structurally uninformative, because nothing in the model is willing to say no.
+</p>
+
+<h2>Biology Is Abundant in Negative Evidence</h2>
+
+<p>
+    This is the asymmetry that I think is underappreciated.
+</p>
+
+<p>
+    In most of machine learning, positive examples are scarce and negative examples are cheap. You can throw away a bad image classification and label ten thousand good ones. Biology does not work like that.
+</p>
+
+<p>
+    Biology is drowning in negative evidence. The binding pocket isn't conserved. The conformation is wrong. The assay is confounded by aggregation. The effect doesn't replicate. The target is expressed in the wrong tissue. The protonation state at physiological pH makes your docked pose unphysical.
+</p>
+
+<p>
+    All of that evidence exists. A massive amount of it exists. Most of it isn't in any training set, because negative results are the least publishable thing a scientist can produce.
+</p>
+
+<p>
+    So we have a field generating confident candidates at scale, sitting on top of an enormous unexploited reservoir of "this is wrong," and almost nobody is building for it.
+</p>
+
+<h2>What a Negative Signal Would Even Look Like</h2>
+
+<p>
+    I don't want to be abstract here, because "we need better verification" is the kind of sentence that survives about four months before it becomes wallpaper.
+</p>
+
+<p>
+    Concretely, for a candidate protein binder, a useful negative signal would need to do several things at once:
+</p>
+
+<ol>
+    <li>Be specific. "Low confidence" tells you nothing. "The interface residues buried in this pose are not conserved across the 214 orthologs where this interaction is functional" is actionable.</li>
+    <li>Be cheap. If verification costs more than generating the candidate, it will never run in a real loop. This rules out anything that requires a cryo-EM structure up front.</li>
+    <li>Be calibrated against the thing you already trust. A verification signal that disagrees with wet-lab results 40% of the time is worse than no signal, because now you have two opinions and no way to rank them.</li>
+    <li>Be composable. The whole reason to build it as a module rather than fold it into the generator is that you want to swap it out. Generators change every six months. Discriminators are the part of the stack with any chance of compounding.</li>
+</ol>
+
+<p>
+    The test I keep coming back to: a good negative signal should tell you which candidate to <em>discard</em>, and you should be able to explain why in a sentence you could put in a paper.
+</p>
+
+<h2>Why This Is a Systems Problem, Not a Model Problem</h2>
+
+<p>
+    This is where the last edition's argument does its work.
+</p>
+
+<p>
+    You cannot fix this by training a bigger generator. The information needed to reject a candidate often isn't in the structure prediction at all — it's in the conservation record, the assay metadata, the tissue expression data, the accumulated failures of a lab. That's a retrieval and reasoning problem, not a capacity problem.
+</p>
+
+<p>
+    It also doesn't fix itself with better benchmarks. The benchmarks that dominate this field measure likelihood, or structural RMSD, or docking score. Those metrics reward proposing things that <em>look</em> right. None of them reward correctly rejecting things that look right, because there is no held-out set of well-labelled wrong answers — that's precisely the resource that doesn't exist.
+</p>
+
+<p>
+    If you want to measure discrimination, you have to go and build the evaluation set yourself. That is expensive, which is why almost nobody does it, which is why nobody can tell whether their verification step is any good.
+</p>
+
+<h2>What I'd Actually Do First</h2>
+
+<p>
+    If I were allocating the next three months, this is roughly the order:
+</p>
+
+<ol>
+    <li>Assemble a labelled set of rejected candidates. Our own failed designs count, and so do the negative results we can get collaborators to share. Target a few hundred well-documented rejections with the reason each one failed. This is the boring, unglamorous, load-bearing step, and nothing else works without it.</li>
+    <li>Calibrate against one trusted oracle — a single good docking pipeline, or one assay — and measure the discrimination signal against it. Establish the baseline agreement rate before building anything clever.</li>
+    <li>Only then build the module, and make it swappable from day one.</li>
+</ol>
+
+<p>
+    Step 1 is the one that will get deprioritised, because it produces no demos.
+</p>
+
+<h2>The Open Question</h2>
+
+<p>
+    Here's what I don't know.
+</p>
+
+<p>
+    Whether a useful negative signal is something you learn, or something you construct. You could build discriminators adversarially against a generator, which gives you consistency but not necessarily correctness. Or you could invest in the unglamorous data curation route, which is expensive and slow and might be the only thing that actually transfers to wet-lab reality.
+</p>
+
+<p>
+    I'm currently betting on the second, partly out of stubbornness and partly because every time I look at the quality of the failures we can document, it seems like the bottleneck is evidence, not architecture.
+</p>
+
+<p>
+    If you have a candidate system that rejects well and can explain itself in one sentence, I would genuinely like to read about it. That is the part I cannot find in the literature.
+</p>
+
+
+
+<div class="series-pager">
+    <a href="what-if-your-literature-assistant-couldnt-lie.html">
+        <span class="label">Previous</span>
+        <span class="title">A literature assistant that can't lie</span>
+    </a>
+    <a href="the-discriminator-was-barely-better-than-chance.html">
+        <span class="label">Next</span>
+        <span class="title">A discriminator barely better than chance</span>
+    </a>
+</div>
+
+</article>
+
+</main>
+
+<footer>
+
+    <div class="container">
+        <p>© <span id="year"></span> Guillermo Ramajo Fernández</p>
+    </div>
+
+</footer>
+
+<script src="../assets/js/main.js"></script>
+
+</body>
+
+</html>

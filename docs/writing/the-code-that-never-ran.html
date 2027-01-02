@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        The Code That Never Ran |
+        Guillermo Ramajo Fernández
+    </title>
+
+    <meta name="description"
+        content="Four small fixes in BioResearch AI: a hand-written state machine nobody called, a retry that restored the wrong state, a report title that was an H3, and nope — an OPENAI_TIMEOUT nobody read. Plus why constrained decoding was not available.">
+
+    <meta property="og:title" content="The Code That Never Ran">
+    <meta property="og:description" content="Four small fixes in an agent platform, three of them about copies that drifted from the thing they described.">
+    <meta property="og:type" content="article">
+    <meta property="article:published_time" content="2026-12-14">
+    <meta property="article:author" content="Guillermo Ramajo Fernández">
+
+    <link rel="icon" href="../assets/images/favicon.ico">
+    <link rel="stylesheet" href="../assets/css/style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+</head>
+
+<body>
+
+<header>
+
+    <nav>
+
+        <div class="logo">
+            <a href="../index.html" style="color:inherit;">GRF</a>
+        </div>
+
+        <button id="menu-btn" aria-label="Open navigation">☰</button>
+
+        <ul id="nav-menu">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="../projects.html">Projects</a></li>
+            <li><a href="../publications.html">Publications</a></li>
+            <li><a href="../writing.html">Writing</a></li>
+            <li><a href="../about.html">About</a></li>
+            <li><a href="../cv.html">CV</a></li>
+            <li><a href="../contact.html">Contact</a></li>
+        </ul>
+
+    </nav>
+
+</header>
+
+<main class="container">
+
+<article>
+
+<header class="article-header">
+
+    <div class="meta">
+        <span>December 14, 2026</span>
+        <span class="dot">·</span>
+        <span>Engineering note</span>
+        <span class="dot">·</span>
+        <span class="reading-time">~ 15 min read</span>
+    </div>
+
+    <h1>The Code That Never Ran</h1>
+
+    <p class="lede">
+        Four changes in one month, all small, three of them about something that had quietly drifted away from the thing it was supposed to describe. The model did nothing wrong in any of them.
+    </p>
+
+    <div class="author-byline">
+        <div class="avatar">GRF</div>
+        <div>
+            <strong style="color:var(--text);">Guillermo Ramajo Fernández</strong>
+            · AI Research Scientist, Universidad CEU San Pablo
+        </div>
+    </div>
+
+</header>
+
+<div class="tldr-box">
+    <h2>In short</h2>
+    <ul>
+        <li>A hand-written copy of the state machine was never called — and had drifted from the transition table that is the truth.</li>
+        <li>RETRY restored the state recorded after a failed transition instead of before it.</li>
+        <li>A report title derived from an H3 heading shipped into the web app and the PDF; the fix belongs at the boundary, not in the two consumers.</li>
+        <li>OPENAI_TIMEOUT was documented and ignored, so a 155-second synthesis died at a hard-coded 60 seconds.</li>
+    </ul>
+</div>
+
+<p class="post-figure" style="text-align:center;">
+    <img src="../assets/images/article-code-never-ran.png"
+         alt="Cover: The code that never ran"
+         class="article-image" style="max-width:100%;">
+</p>
+
+<p>
+    The last edition ended with me saying I was still looking for the failure case in the gap between two numbers. I am. But I spent the last three weeks on the machine that produces those numbers, and the honest headline is that the best thing I did to my own project this month was delete code.
+</p>
+
+<p>
+    Four changes, all small, and three of the four were about something that had quietly drifted away from the thing it was supposed to describe.
+</p>
+
+<h2>The code that never ran</h2>
+
+<p>
+    BioResearch AI moves a research session through four states — INITIAL, INTERMEDIATE, FINAL and ERROR — and the legal moves between them are a table. Thirteen of them, written as data.
+</p>
+
+<p>
+    I also had a hand-written version of that machine: a module that spelled out the same flow in branching code, the way you would write it from scratch. It read well. It was also never called, because the orchestrator went straight to the table.
+</p>
+
+<p>
+    That is not a tragedy on its own. The problem is that a copy nobody runs still costs you, because it still looks like documentation. I read it twice while debugging and took it as the truth about the system, when the truth was the table and the module had drifted from it.
+</p>
+
+<p>
+    So the module is gone, and the execution graph is now built from the table itself. There is no second description of the flow left to disagree with the first one. The graph cannot drift from the table, because it is the table. The suite stands at 927 backend tests and 308 frontend tests, and all four CI jobs are green.
+</p>
+
+<h2>The retry that went to the wrong place</h2>
+
+<p>
+    The ERROR state has one interesting move: RETRY, which is supposed to put you back on the page you were on when the action failed.
+</p>
+
+<p>
+    It did not. When an action failed I recorded where the session had landed — after the transition — and then forced the state to ERROR. Retry restored that. A failed search landed you on the Workspace page instead of Home, and a failed generation landed you on the Report page instead of the Workspace page.
+</p>
+
+<p>
+    The fix is one line in the wrong direction: record the state before the action, not after it. An afternoon to find, a minute to change, which is the usual ratio.
+</p>
+
+<h2>The title that was a heading</h2>
+
+<p>
+    This one is my favourite, because the model did nothing wrong.
+</p>
+
+<p>
+    The synthesis step returns Markdown and my prompt asks for an H1 title at the top. One report came back starting with a level-3 heading instead, and my fallback took the first line as the title. So the report's title — in the web app and in the PDF — was:
+</p>
+
+<pre class="code"><code>### Bottom line Among the supplied studies, plasma N-terminal tau fragment 1</code></pre>
+
+<p>
+    Every part of that is valid Markdown and useless as a title: a heading marker, a bold span, and a truncated phrase.
+</p>
+
+<p>
+    The fix belongs at the boundary, not in the two consumers. The derivation now skips leading headings and takes the first prose sentence; it strips only the unambiguous inline markers — double asterisks for bold, and backticks — never a single asterisk or underscore, because those occur in ordinary text like p-tau217; and it trims trailing punctuation and dangling function words. That title is now "Among the supplied studies, plasma N-terminal tau fragment 1 (NT1)".
+</p>
+
+<p>
+    Ten stored reports had already shipped with the old titles. I re-rendered all ten.
+</p>
+
+<h2>The timeout nobody read</h2>
+
+<p>
+    OPENAI_TIMEOUT was documented in my .env.example, and nothing read it. The provider had a hard-coded 60-second HTTP timeout, and a 20-paper synthesis on a reasoning model measured about 155 seconds — so the call died at 60 and the report never arrived.
+</p>
+
+<p>
+    It now resolves in a defined order: a provider-specific variable first, then a shared TIMEOUT, then the provider's own default. Locally I run 300 seconds. Not an interesting change, except that it is the difference between a platform that produces reports and one that does not.
+</p>
+
+<h2>The copy that stopped matching</h2>
+
+<p>
+    The last one is the one I would have bet against.
+</p>
+
+<p>
+    When the fallback derives a title from the opening sentence, the body still contains that sentence, so the PDF generator removes the duplicate. It compared the body's raw Markdown against the clean title — and a body line that carried the bold span never matched a title that did not have it. So the duplicated opening paragraph survived into the PDF, and the heading survived with it.
+</p>
+
+<p>
+    Both sides now go through one shared stripper. The module that holds it says the reason plainly: two copies of that logic drift, and a drifting copy silently stops matching.
+</p>
+
+<h2>What constrained decoding would have done</h2>
+
+<p>
+    The standard answer to "the model's output format is not a contract" is grammar-constrained decoding: prune the token distribution at every step so the output can only be a valid structure. Geng, Josifoski, Peyrard and West make the case well (EMNLP 2023, pp. 10932–10952), and the numbers are not marginal — on entity disambiguation an input-dependent grammar takes a 33B model from 54.1% to 80.3% accuracy.
+</p>
+
+<p>
+    The same paper rules it out for me. Constrained decoding needs the distribution over the vocabulary, and a hosted API that does not expose it cannot be used with it. I call a hosted model, so the grammar was never available.
+</p>
+
+<p>
+    Which is exactly why the fix belongs at the boundary. I do not need the model to be well behaved. I need the code downstream of it to assume nothing.
+</p>
+
+<h2>What I'd Actually Do First</h2>
+
+<ol>
+    <li>Delete the copy before you fix the original. A second description of a system is a liability with a comment explaining it. If the table is the truth, build the graph from the table.</li>
+    <li>Walk the failure path, then test it. A state machine is only as good as the failure path you have actually walked. Retry now has a test that fails a transition and asserts where it lands.</li>
+    <li>Put every derived string through one function. Titles, PDF deduplication, the web app: one stripper, one definition of plain text. Two implementations of the same rule is how a duplicated paragraph gets into a PDF.</li>
+</ol>
+
+<h2>The Open Question</h2>
+
+<p>
+    None of this makes the biology better. The model's prose is exactly as good as it was last month, and the four changes above are plumbing.
+</p>
+
+<p>
+    I think the plumbing is the point, and I am not certain that is a defensible position. My argument is that a platform I can trust on the failure path is one I will actually use to check a claim, and the checking is where the biology happens. But I could be rationalising three weeks of infrastructure work because it was easier than the discriminator question I said I would answer.
+</p>
+
+<p>
+    The specific thing I cannot tell you: whether a report whose title, state and provenance are all correct is more likely to be read critically than one that is obviously broken. I have no measurement of that, and I would rather know than assume.
+</p>
+
+<p>
+    If you have instrumented something like this — whether the reliability of a research tool changed how much you trusted its output — I would like to read how you measured it.
+</p>
+
+<section class="references">
+
+<h2>References</h2>
+
+<ol>
+    <li>Geng, S., Josifoski, M., Peyrard, M. &amp; West, R. EMNLP 2023 — Grammar-Constrained Decoding for Structured NLP Tasks without Finetuning. <a href="https://doi.org/10.18653/v1/2023.emnlp-main.674" target="_blank" rel="noopener">doi.org/10.18653/v1/2023.emnlp-main.674</a></li>
+    <li>ADR-022 — LangGraph workspace FSM. <a href="https://github.com/grfone/bioresearch-ai/blob/master/docs/adr/ADR-022-langgraph-workspace-fsm.md" target="_blank" rel="noopener">github.com/grfone/bioresearch-ai/blob/master/docs/adr/ADR-022-langgraph-workspace-fsm.md</a></li>
+    <li>ADR-013 — H1 title fallback. <a href="https://github.com/grfone/bioresearch-ai/blob/master/docs/adr/ADR-013-h1-title-fallback.md" target="_blank" rel="noopener">github.com/grfone/bioresearch-ai/blob/master/docs/adr/ADR-013-h1-title-fallback.md</a></li>
+</ol>
+
+</section>
+
+<div class="series-pager">
+    <a href="benchmark-of-313-residues.html">
+        <span class="label">Previous</span>
+        <span class="title">The 313-residue benchmark</span>
+    </a>
+    <a href="it-said-ten-references.html">
+        <span class="label">Next</span>
+        <span class="title">Ten references, four papers</span>
+    </a>
+</div>
+
+</article>
+
+</main>
+
+<footer>
+
+    <div class="container">
+        <p>© <span id="year"></span> Guillermo Ramajo Fernández</p>
+    </div>
+
+</footer>
+
+<script src="../assets/js/main.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        What if your literature assistant couldn&#x27;t lie to you? |
+        Guillermo Ramajo Fernández
+    </title>
+
+    <meta name="description"
+        content="Notes from building BioResearch AI: three pages, one deterministic state machine, and two invariants that keep every citation inside the corpus the researcher curated.">
+
+    <meta property="og:title" content="What if your literature assistant couldn&#x27;t lie to you?">
+    <meta property="og:description" content="Notes from building BioResearch AI: a research workstation for biomedical literature that won&#x27;t let an LLM fabricate a citation.">
+    <meta property="og:type" content="article">
+    <meta property="article:published_time" content="2026-09-09">
+    <meta property="article:author" content="Guillermo Ramajo Fernández">
+
+    <link rel="icon" href="../assets/images/favicon.ico">
+    <link rel="stylesheet" href="../assets/css/style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+</head>
+
+<body>
+
+<header>
+
+    <nav>
+
+        <div class="logo">
+            <a href="../index.html" style="color:inherit;">GRF</a>
+        </div>
+
+        <button id="menu-btn" aria-label="Open navigation">☰</button>
+
+        <ul id="nav-menu">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="../projects.html">Projects</a></li>
+            <li><a href="../publications.html">Publications</a></li>
+            <li><a href="../writing.html">Writing</a></li>
+            <li><a href="../about.html">About</a></li>
+            <li><a href="../cv.html">CV</a></li>
+            <li><a href="../contact.html">Contact</a></li>
+        </ul>
+
+    </nav>
+
+</header>
+
+<main class="container">
+
+<article>
+
+<header class="article-header">
+
+    <div class="meta">
+        <span>September 9, 2026</span>
+        <span class="dot">·</span>
+        <span>Engineering note</span>
+        <span class="dot">·</span>
+        <span class="reading-time">~ 19 min read</span>
+    </div>
+
+    <h1>What if your literature assistant couldn&#x27;t lie to you?</h1>
+
+    <p class="lede">
+        The pitch in one sentence is "PubMed + an LLM + a UI that won't let either side quietly lie to you". This is the why, the parts that were hard, and what I would love feedback on.
+    </p>
+
+    <div class="author-byline">
+        <div class="avatar">GRF</div>
+        <div>
+            <strong style="color:var(--text);">Guillermo Ramajo Fernández</strong>
+            · AI Research Scientist, Universidad CEU San Pablo
+        </div>
+    </div>
+
+</header>
+
+<div class="tldr-box">
+    <h2>In short</h2>
+    <ul>
+        <li>Every paper referenced in the executive summary is in the curated workspace, and every workspace paper appears in the bibliography — enforced in the entity, not in the prompt.</li>
+        <li>The deterministic state machine is the substrate: illegal actions are rejected with HTTP 409 plus the legal alternatives.</li>
+        <li>The hardest bug was a frontend that removed papers locally without telling the backend; the store is now a write-once mirror of the server response.</li>
+        <li>Reproducibility is the feature: pluggable providers, a shared cache, a one-command bootstrap, and PDF plus LaTeX export.</li>
+    </ul>
+</div>
+
+<p class="post-figure" style="text-align:center;">
+    <img src="../assets/images/bioresearch-ai/logo.png"
+         alt="BioResearch AI logo"
+         class="article-image" style="max-width:100%;">
+</p>
+
+<p>
+    I want to talk about a project I keep coming back to: BioResearch AI — the open-source research assistant I've been building for biomedical literature. The pitch in one sentence is "PubMed + an LLM + a UI that won't let either side quietly lie to you." I'll spend the rest of this post on the why, the parts that were hard, and what I'd love feedback on.
+</p>
+
+<h2>What scientists actually do on a Tuesday afternoon</h2>
+
+<p>
+    Picture a researcher with a question. Today's version: "Do GLP-1 receptor agonists show any signal for slowing progression in Alzheimer's disease?"
+</p>
+
+<p>
+    The shape of the work that follows is almost always the same:
+</p>
+
+<ol>
+    <li>Search two or three databases (PubMed, OpenAlex, Europe PMC, occasionally bioRxiv).</li>
+    <li>Skim 80 abstracts, save 12–20 PDFs.</li>
+    <li>Add three more papers that came up in citations or from a colleague.</li>
+    <li>Remove eight of them because on a second read they're either off-topic or behind a paywall.</li>
+    <li>Re-read the remaining twelve.</li>
+    <li>Ask an LLM to summarise and compare.</li>
+    <li>Notice two citations in the output point to papers that aren't in the list.</li>
+    <li>Manually re-run the prompt, paste the paper list, ask it to cite only the papers in the input.</li>
+    <li>Give up, write the report themselves.</li>
+</ol>
+
+<p>
+    Steps 7–9 are what bother me. Every working scientist I know has either done them, watched a junior collaborator do them, or quietly trusted the output and felt uneasy about it later. We have built a generation of LLM tooling that is genuinely useful, but its groundedness in the literature you actually curated is a thing you have to defend yourself, every time, by hand.
+</p>
+
+<p>
+    I wanted to fix that one thing first.
+</p>
+
+<h2>What BioResearch AI does today</h2>
+
+<p>
+    The user-facing flow is three pages mapped to a deterministic state machine:
+</p>
+
+<ol>
+    <li>Home — type a research question in plain English.</li>
+    <li>Workspace — click Search. The app fans out to PubMed, OpenAlex, Europe PMC and bioRxiv in parallel. You see the hit list. You add more papers by DOI/PMID, drop a PDF (the DOI on the first page gets auto-extracted), or paste a title if the resolver can't find an ID. You remove the irrelevant ones. The list you curate is the corpus the report will be built from — and it stays that corpus.</li>
+    <li>Report — click Generate Report. The backend runs the full pipeline server-side in one call: summarise → cross-paper synthesis → render the PDF (with clickable internal references and a properly hyperlinked bibliography) → produce a .tex source you can drop into Overleaf and recompile.</li>
+</ol>
+
+<p>
+    The state machine is small and stable:
+</p>
+
+<pre class="code"><code>INITIAL → INTERMEDIATE → FINAL
+              ↓
+        ERROR (recoverable via retry)</code></pre>
+
+<p>
+    Each transition is a real domain verb (search, generate, add_paper, remove_paper, back_to_workspace, …) and illegal actions are rejected with HTTP 409 plus the list of legal alternatives — so the UI's "Generate Report" button isn't just pretty, it's gated by the actual state of your workspace. The frontend greys it out; the backend will also refuse it; the two agree.
+</p>
+
+<h2>The thing I care about: citations that don't lie</h2>
+
+<p>
+    The single most important property of the system is this:
+</p>
+
+<div class="callout">
+    <p><strong>Every paper referenced in the executive summary is in the workspace the user curated. Every paper in the workspace appears in the bibliography. No more, no less.</strong></p>
+</div>
+
+<p>
+    That's two invariants:
+</p>
+
+<ul>
+    <li>Citations ⊆ workspace.papers. The LLM is not allowed to drop a citation index pointing at a paper that wasn't in its input.</li>
+    <li>Bibliography = workspace.papers. Every paper the user kept shows up in the bibliography, even if the LLM didn't cite it in the body. The researcher needs to see what was available, not just what the LLM picked.</li>
+</ul>
+
+<p>
+    Both are enforced as data, not as instructions to the model. The entity layer (ResearchSession) rejects any set_report or set_summary whose citations or papers_used don't match a paper in self.papers, where "match" means PMID, DOI, or normalised title — the same three-tier identity the entity uses everywhere. The LLM doesn't get to tell me what papers existed; the corpus tells the LLM what papers exist.
+</p>
+
+<p>
+    This was the bug that hurt the most to track down. An earlier version of the frontend had a "remove paper" button that updated local state without telling the backend. The backend kept all 20 papers; the local UI showed 4; the next page load silently resurrected the original 20 and the executive report was generated from the wrong corpus. The fix is one I think is worth showing:
+</p>
+
+<pre class="code"><code>const removePaper = useCallback(async (paperId) =&gt; {
+  if (!workspaceId) throw new Error(&#x27;No workspace ID available.&#x27;);
+  setLoading(true);
+  try {
+    const data = await api.removePaper(workspaceId, paperId);
+    setCurrentWorkspace(data);   // mirror the canonical response
+    return data;
+  } finally {
+    setLoading(false);
+  }
+}, [workspaceId, setCurrentWorkspace]);</code></pre>
+
+<p>
+    The store no longer exposes any local-only "remove paper" action. There is no longer a parallel corpus the UI could lie to itself about. There is exactly one authoritative corpus: the persisted workspace's papers. The state store is a write-once mirror of it.
+</p>
+
+<p>
+    I prefer "slower but correct" over "instant but lying", and so does the user. That used to be a trade-off; after a few iterations of the audit pattern it stopped being one.
+</p>
+
+<h2>The audit pattern</h2>
+
+<p>
+    For every meaningful architectural change — every state added, every action introduced, every property the user said must hold — I write down four questions and answer each one with a file pointer:
+</p>
+
+<ol>
+    <li>FSM table. Where is the new state/action declared? Which transitions are legal?</li>
+    <li>Orchestrator. Which method on WorkspaceOrchestrator mutates state for the action? What does the failure path do — does the workspace land in ERROR cleanly, with last_known_state preserved?</li>
+    <li>Entity / value object. What invariants does the entity enforce? What gets cleared on paper mutation? What does _paper_identity do, and is the LLM allowed to disagree with it?</li>
+    <li>Wire format. What does the API actually return for the happy path, the 409 path, the 404 path?</li>
+</ol>
+
+<p>
+    That sounds bureaucratic. It is. But it's also why a regression like "the corpus silently resurrects" can't sneak in twice: the four-layer audit catches the divergence the moment the divergent layer is touched.
+</p>
+
+<p>
+    The current count is 848 backend tests + 295 frontend tests + 4 CI jobs green on every push (Docker build, Backend tests, Frontend tests, Real-Redis integration). The numbers don't matter much on their own; what matters is that the audit pattern lets me touch the orchestrator at 11pm and trust the test suite the next morning.
+</p>
+
+<h2>Reproducibility is the feature</h2>
+
+<p>
+    A few things I have learned the hard way and now bake into the codebase:
+</p>
+
+<ul>
+    <li>Pluggable LLM providers, but the contract is the API, not the prompt. OpenAI, Anthropic, Ollama, Azure, DeepSeek, Moonshot, Baidu, Tencent, Zhipu, Yi — they all sit behind a single LLMProvider interface. Swapping the model never changes the wire format.</li>
+</ul>
+
+<ul>
+    <li>Multi-worker cache, not multi-worker chaos. The first time I ran with --workers 4, every worker had its own LRU cache, so the same DOI fetched seven times made three LLM calls. There is now a CacheProtocol with in-memory and Redis backends; one setting, CACHE_BACKEND=redis, fixes the fragmentation.</li>
+</ul>
+
+<ul>
+    <li>Bootstrap that survives the host it's running on. DNS hiccups, broken IPv6 routing on the user's machine, missing fonts-dejavu — all auto-recoverable. The install is one command: git clone &amp;&amp; python3 bootstrap.py. The lab-bench UI is reachable before the kettle boils.</li>
+</ul>
+
+<ul>
+    <li>PDF + LaTeX export as first-class deliverables. The "Generate PDF" button auto-downloads report-&lt;id&gt;.pdf. The "Generate TeX" button gives you the .tex so you can recompile locally. References are real clickable internal /Dest annotations, not screen-scraped text.</li>
+</ul>
+
+<h2>What I would love feedback on</h2>
+
+<p>
+    This is the part where I'd genuinely like your help.
+</p>
+
+<ul>
+    <li>The hard problems aren't the LLM. Once you commit to grounding, the bug surface area shifts entirely to the model of the researcher's workflow. My current candidates for the next invariant are: a paper cannot appear in two workspaces of the same question without explicit acknowledgement; a re-run with the same corpus must produce a near-identical report; a citation count in the executive summary must match len(bibliography) exactly.</li>
+</ul>
+
+<ul>
+    <li>Where do agents fit? The deterministic FSM is the right substrate for multi-agent work, but I haven't built the agents yet. If you have an opinion on whether a planner should be a single LLM call with structured output, a LangGraph state machine, or something hand-rolled, I'd love to argue about it.</li>
+</ul>
+
+<ul>
+    <li>What's the most useful biomedical source after PubMed? I'm adding OpenAlex, Europe PMC and bioRxiv already; the next ones I'd add are clinicaltrials.gov and OpenTargets. If your workflow leans on something else, tell me.</li>
+</ul>
+
+<p>
+    If you're a researcher and BioResearch AI is the kind of tool you wish you had last week, clone it, run it on your hardest question, and tell me where it broke. If you have a feature request or a literature source to add, the MultiSourceSearcher interface is the right place to slot it in.
+</p>
+
+<h2>The repo: github.com/grfone/bioresearch-ai</h2>
+
+<p>
+    Thanks for reading.
+</p>
+
+
+
+<div class="series-pager">
+    <a href="ai-for-biology-5.html">
+        <span class="label">Previous</span>
+        <span class="title">Evaluating chemical FMs</span>
+    </a>
+    <a href="knowing-when-to-stop.html">
+        <span class="label">Next</span>
+        <span class="title">Knowing when to stop</span>
+    </a>
+</div>
+
+</article>
+
+</main>
+
+<footer>
+
+    <div class="container">
+        <p>© <span id="year"></span> Guillermo Ramajo Fernández</p>
+    </div>
+
+</footer>
+
+<script src="../assets/js/main.js"></script>
+
+</body>
+
+</html>

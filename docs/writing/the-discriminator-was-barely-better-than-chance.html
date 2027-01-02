@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        The Discriminator Existed. It Was Barely Better Than Chance. |
+        Guillermo Ramajo Fernández
+    </title>
+
+    <meta name="description"
+        content="Anthropic&#x27;s autonomous binder-design campaign produced 354 binders from 1,320 designs — and its own ranking of those designs reached average precision 0.48 against 0.35 for random. The discriminator was real and almost empty.">
+
+    <meta property="og:title" content="The Discriminator Existed. It Was Barely Better Than Chance.">
+    <meta property="og:description" content="What a 1,320-design wet-lab campaign says about ranking protein designs before the ranking has been validated.">
+    <meta property="og:type" content="article">
+    <meta property="article:published_time" content="2026-11-02">
+    <meta property="article:author" content="Guillermo Ramajo Fernández">
+
+    <link rel="icon" href="../assets/images/favicon.ico">
+    <link rel="stylesheet" href="../assets/css/style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+</head>
+
+<body>
+
+<header>
+
+    <nav>
+
+        <div class="logo">
+            <a href="../index.html" style="color:inherit;">GRF</a>
+        </div>
+
+        <button id="menu-btn" aria-label="Open navigation">☰</button>
+
+        <ul id="nav-menu">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="../projects.html">Projects</a></li>
+            <li><a href="../publications.html">Publications</a></li>
+            <li><a href="../writing.html">Writing</a></li>
+            <li><a href="../about.html">About</a></li>
+            <li><a href="../cv.html">CV</a></li>
+            <li><a href="../contact.html">Contact</a></li>
+        </ul>
+
+    </nav>
+
+</header>
+
+<main class="container">
+
+<article>
+
+<header class="article-header">
+
+    <div class="meta">
+        <span>November 2, 2026</span>
+        <span class="dot">·</span>
+        <span>Research note</span>
+        <span class="dot">·</span>
+        <span class="reading-time">~ 16 min read</span>
+    </div>
+
+    <h1>The Discriminator Existed. It Was Barely Better Than Chance.</h1>
+
+    <p class="lede">
+        Last edition I said the scarce resource in AI for biology is discrimination and that almost nobody was building it. I was wrong about the second half, and the correction is more interesting than the original claim.
+    </p>
+
+    <div class="author-byline">
+        <div class="avatar">GRF</div>
+        <div>
+            <strong style="color:var(--text);">Guillermo Ramajo Fernández</strong>
+            · AI Research Scientist, Universidad CEU San Pablo
+        </div>
+    </div>
+
+</header>
+
+<div class="tldr-box">
+    <h2>In short</h2>
+    <ul>
+        <li>354 of 1,320 designs bound their target (26.8%) — a strong result, and not the point of the piece.</li>
+        <li>Hit rates ran from 80% (TREM2) to 0% (MBP) with the same model, protocol and ranking: the variance lives between targets.</li>
+        <li>The campaign's own ranking reached average precision 0.48 against 0.35 for random — real signal, thin signal.</li>
+        <li>Confidence metrics are not verification: pLDDT shows 80–97% false-verify rates on fold-switching proteins.</li>
+    </ul>
+</div>
+
+<p class="post-figure" style="text-align:center;">
+    <img src="../assets/images/article-discriminator.jpg"
+         alt="Cover: The discriminator existed but it was barely better than chance"
+         class="article-image" style="max-width:100%;">
+</p>
+
+<p>
+    In the last edition I argued that the scarce resource in AI for biology is discrimination — the ability to say which candidate is wrong — and that almost nobody was building it.
+</p>
+
+<p>
+    I was wrong about the second half, and the correction is more interesting than the original claim.
+</p>
+
+<h2>The Campaign</h2>
+
+<p>
+    In August, Anthropic reported running de novo protein binder design end to end. A single protocol prompt, roughly sixteen thousand words, loaded as the system prompt. Claude picked the epitope, ran the design tools, filtered candidates, scored them, and ordered the results for synthesis — no operator in the loop beyond an initial prompt.
+</p>
+
+<p>
+    Two contract research organizations synthesised and tested everything. Adaptyv Bio received all 1,320 designs; Twist Bioscience received 1,260.
+</p>
+
+<p>
+    Three hundred and fifty-four of the 1,320 bound their target. A 26.8% hit rate, against the 10–15% typical of protein design campaigns. For reference, on the RBX1 target — where an open competition had previously produced 9 binders from 245 designs — 28 of Claude's 90 bound.
+</p>
+
+<p>
+    This is a genuinely strong result, and I don't want to editorialise it down.
+</p>
+
+<h2>The Part That Should Worry You</h2>
+
+<p>
+    Here is the same 1,320 designs, broken out by target.
+</p>
+
+<p>
+    TREM2: 72 of 90 bound. That's 80%. VEGF-A: 54 of 90. IL-7Rα: 49 of 90.
+</p>
+
+<p>
+    Now the other end.
+</p>
+
+<p>
+    BBF-14: 3 of 90. 15-PGDH: 1 of 30. MBP: 0 of 90. Not one design bound, in any of the three campaigns.
+</p>
+
+<p>
+    Same model. Same protocol. Same week. Same ranking function. The spread runs from 80% to zero, and the campaign-to-campaign variation on the same target was far smaller than the target-to-target variation.
+</p>
+
+<p>
+    I keep reading about models as the thing that improves. And in one sense that's right — the campaign produced 354 binders that didn't exist nine months ago. But look at the structure of the failure. It isn't that the model got worse on MBP. It's that the model was exactly as good on MBP as it was on TREM2, and the target was the thing that differed.
+</p>
+
+<p>
+    The discriminator is not a property of the model.
+</p>
+
+<p>
+    It's a property of the target.
+</p>
+
+<h2>And the Ranking Barely Worked</h2>
+
+<p>
+    Here is the part I did not expect.
+</p>
+
+<p>
+    Each campaign ended with the model ranking its 30 designs per target from most to least promising, using a score built from co-folding confidence across three predictors, with agreement with the designed pose as a secondary term. Because the ranking was never reordered, its quality can be read directly off the results.
+</p>
+
+<p>
+    Average precision for identifying binders, computed within each target and averaged over the 13 targets with enough binders and non-binders to evaluate: 0.48.
+</p>
+
+<p>
+    Expected for a random ranking: 0.35.
+</p>
+
+<p>
+    That is the entire gain. A ranking function, constructed by one of the better reasoning systems available, trained on nothing and applied to targets it had never seen, beat a coin toss by 0.13 of average precision.
+</p>
+
+<p>
+    And 49% of the designs ranked first for each target did bind. Which sounds strong until you notice that 26.8% bound overall, so the top pick was roughly twice as likely to work as a random design from the same campaign. Real signal. Thin signal.
+</p>
+
+<h2>Why I Think This Is the Honest Answer</h2>
+
+<p>
+    I argued last issue that we needed negative signals, and that the reason nobody had them was that you cannot validate a discriminator without a labelled set of wrong answers — which is exactly the resource that doesn't exist.
+</p>
+
+<p>
+    Look at what the campaign had to do to get one.
+</p>
+
+<p>
+    It ran three independent campaigns. It ordered 1,320 designs for synthesis and testing. It paid for the synthesis and the assays, at two CROs, in parallel, on fifteen targets, so that the results would be measured rather than predicted. It accepted a 120-design target as uninterpretable and excluded it rather than counting it as a failure. It cross-checked a purity prediction against the lab's own analysis (96.4% versus 96.33%).
+</p>
+
+<p>
+    That is the cost of one labelled set of wrong answers. Not one target. Fifteen, twice, with a full wet-lab bill attached.
+</p>
+
+<p>
+    Which means the bootstrapping problem is real but it is not as circular as it looks. You do not need a labelled set of wrong answers to start. You need a labelled set of wrong answers to know whether your discriminator is any good, and until you have that set, your discriminator is a guess with a confidence interval attached.
+</p>
+
+<p>
+    The 0.48 is what a discriminator looks like before it has been validated. It is not a failure of the approach. It is what "unvalidated" costs.
+</p>
+
+<h2>A Second Thing This Result Shows</h2>
+
+<p>
+    Confidence metrics are not verification.
+</p>
+
+<p>
+    There's a preprint from this year, "Confidence Without Verification," that screens 27,098 AlphaFold2 predictions across 18 experimentally validated fold-switching proteins. For proteins that fully refold their secondary structure, pLDDT has zero population-level correlation with conformational accuracy — the false-verify rate runs 80–97%. For proteins with only local backbone rearrangements, it's 0–2%.
+</p>
+
+<p>
+    Same metric. Opposite behaviour. The failure isn't in the number, it's in the assumption that a single scalar summarises a prediction's correctness for a structure whose whole point is that it isn't one thing.
+</p>
+
+<p>
+    This is the same lesson as the campaign's 0.48, one layer down. A confidence number tells you how confident the model is. It does not tell you whether the model is right, and the gap between those two is where every one of these failures lives.
+</p>
+
+<h2>What I'd Actually Do First</h2>
+
+<p>
+    If I were allocating the next three months, this is the order:
+</p>
+
+<ol>
+    <li>Pick one target you have failed designs for. Your own negative results, plus anything collaborators will share. A few hundred documented rejections with the reason each one failed is worth more than any new model. This is the same step 1 as last issue, and it is still the load-bearing one.</li>
+    <li>Split it by target rather than by model. The campaign's own numbers argue that the variance you care about lives between targets, so a validation set assembled across one target family tells you almost nothing about the next family.</li>
+    <li>Only then build anything, and measure it against the 0.35 you would get for free. That is the number to beat. Not "better than no ranking."</li>
+</ol>
+
+<p>
+    Step 2 is the one I would have got wrong without reading the campaign carefully. I assumed the variation was in the model. It was in the target.
+</p>
+
+<h2>The Open Question</h2>
+
+<p>
+    Here's what I don't know.
+</p>
+
+<p>
+    Whether a discriminator can be built once, in a way that transfers across targets — a general "this is wrong" function, the way a good docking score was supposed to be. The campaign says no: 0% to 80% with the same ranker. But the campaign also couldn't validate its ranker, so we don't know whether the 0.48 would have become a 0.9 with a few hundred labelled examples for those specific targets, and stayed a 0.48 for the others.
+</p>
+
+<p>
+    My current guess, which I hold loosely: the answer is that verification is partly transferable and mostly not, and the practical consequence is that the interesting work is not building a universal discriminator but building a fast, cheap way to get labelled negatives for the target in front of you.
+</p>
+
+<p>
+    That is less elegant than "build a verifier," and I think it is closer to true.
+</p>
+
+<p>
+    If you have run a campaign where the ranking actually worked, and you can say what you did differently, I would genuinely like to read about it. That is the part I cannot find in the literature.
+</p>
+
+<section class="references">
+
+<h2>References</h2>
+
+<ol>
+    <li>Anthropic, bioRxiv 2026 — Autonomous de novo protein binder design with Claude. <a href="https://doi.org/10.64898/2026.11.29.770055" target="_blank" rel="noopener">doi.org/10.64898/2026.11.29.770055</a></li>
+    <li>Adaptyv Bio, 2026-08-20 — Case study: benchmarking Claude&#x27;s protein designs in the wet lab. <a href="https://www.adaptyvbio.com/blog/anthropic-1" target="_blank" rel="noopener">www.adaptyvbio.com/blog/anthropic-1</a></li>
+    <li>Thacker et al. bioRxiv 2026 — Confidence Without Verification: Screening pLDDT Unreliability in AlphaFold2 Fold-Switching Predictions. <a href="https://doi.org/10.64898/2026.02.19.706878" target="_blank" rel="noopener">doi.org/10.64898/2026.02.19.706878</a></li>
+</ol>
+
+</section>
+
+<div class="series-pager">
+    <a href="knowing-when-to-stop.html">
+        <span class="label">Previous</span>
+        <span class="title">Knowing when to stop</span>
+    </a>
+    <a href="it-finds-the-interface-it-misses-the-hotspot.html">
+        <span class="label">Next</span>
+        <span class="title">Finds the interface, misses the hotspot</span>
+    </a>
+</div>
+
+</article>
+
+</main>
+
+<footer>
+
+    <div class="container">
+        <p>© <span id="year"></span> Guillermo Ramajo Fernández</p>
+    </div>
+
+</footer>
+
+<script src="../assets/js/main.js"></script>
+
+</body>
+
+</html>

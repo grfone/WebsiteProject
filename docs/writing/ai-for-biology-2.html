@@ -122,12 +122,12 @@
 </p>
 
 <p>
-    For untargeted metabolomics, CCS is a real win. The
-    <a href="https://www.nature.com/articles/s41587-019-0344-8"
-       target="_blank" rel="noopener">Pärn et al. (2017)</a>
-    paper in <em>Nature Methods</em> showed that combining MS<sup>1</sup>
-    with predicted CCS eliminates most false-positive metabolite
-    identifications in typical plasma samples.
+    For untargeted metabolomics, CCS is a real win. A
+    <a href="https://doi.org/10.3390/metabo13020282"
+       target="_blank" rel="noopener">Metabolites (2023) study</a>
+    filtered candidates by predicted CCS and retention time and found
+    that the combined window removed most misidentifications — cutting
+    the hit list by 76% in a tobacco-exposure toxicology dataset.
 </p>
 
 <p>
@@ -149,18 +149,18 @@
   <line class="ax" x1="100" y1="190" x2="660" y2="190"/>
   <g>
     <rect x="130" y="180" width="80" height="10" fill="#cbd5e1"/>
-    <text x="170" y="175" text-anchor="middle" class="num">0.5k</text>
-    <text x="170" y="210" text-anchor="middle" class="lbl">Agilent (2012)</text>
+    <text x="170" y="175" text-anchor="middle" class="num">0.1k</text>
+    <text x="170" y="210" text-anchor="middle" class="lbl">Paglia (2014)</text>
   </g>
   <g>
     <rect x="240" y="160" width="80" height="30" fill="#94a3b8"/>
-    <text x="280" y="155" text-anchor="middle" class="num">2.4k</text>
-    <text x="280" y="210" text-anchor="middle" class="lbl">Pärn (2017)</text>
+    <text x="280" y="155" text-anchor="middle" class="num">0.5k</text>
+    <text x="280" y="210" text-anchor="middle" class="lbl">Zheng (2017)</text>
   </g>
   <g>
     <rect x="350" y="100" width="80" height="90" fill="#60a5fa"/>
-    <text x="390" y="95" text-anchor="middle" class="num">5.6k</text>
-    <text x="390" y="210" text-anchor="middle" class="lbl">CCSBase (2019)</text>
+    <text x="390" y="95" text-anchor="middle" class="num">13.7k</text>
+    <text x="390" y="210" text-anchor="middle" class="lbl">CCSBase (2020)</text>
   </g>
   <g>
     <rect x="460" y="55" width="80" height="135" fill="#2563eb"/>
@@ -191,9 +191,10 @@
        target="_blank" rel="noopener">Baker et al. (2023)</a> and
     contains <strong>61,863 molecules</strong> with experimental CCS
     measured on a standardized travelling-wave IMS. Compared to earlier
-    databases — Agilent (~500), the original Pärn (~2.4k),
+    databases — Paglia (~125), Zheng (&gt;500),
     <a href="https://ccsbase.net/" target="_blank" rel="noopener">CCSBase</a>
-    (~5.6k) — METLIN-CCS is huge for this field.
+    (~13.7k in its 2020 public release, 25k today) — METLIN-CCS is huge
+    for this field.
 </p>
 
 <p>
@@ -230,21 +231,22 @@
 
 <p>
     Before training any network, the baseline you should beat is the
-    <a href="https://pubs.acs.org/doi/10.1021/acs.analchem.5b02510"
-       target="_blank" rel="noopener">Pärn 2015 regression</a>:
-    a Random Forest on classical molecular descriptors (around 200
-    physico-chemical features from RDKit) supplemented with charge and
-    adduct flags. On a stratified split of METLIN-CCS, this baseline
-    sits around <strong>3.5% mean relative error</strong>. Most of the
-    "deep learning beats the baseline" papers since then clear that by
-    ~0.3%.
+    classical regression on molecular descriptors: linear regression over
+    <a href="https://doi.org/10.1039/c7sc03464d"
+       target="_blank" rel="noopener">fingerprints</a>, then the same model
+    with physicochemical descriptors and adduct flags added, then a
+    descriptor-gated residual MLP. On METLIN-CCS those three sit at
+    <strong>3.10%, 2.50% and 1.94% mean absolute percentage error</strong>
+    respectively (five folds). The descriptor-gated MLP is the one to beat —
+    not because it is clever, but because it is the strongest thing a
+    descriptor pipeline reaches without any learned representation.
 </p>
 
 <p>
-    That tiny margin hides a lot of churn. The Pärn baseline is fast,
-    deterministic, doesn't need a GPU and has been used in production
-    for years. If your fancy GNN beats it by 0.2%, you have not shown
-    practical value yet — you've shown parity.
+    That margin is smaller than it looks. The linear baseline is fast,
+    deterministic, doesn't need a GPU and is trivial to re-run. If your
+    fancy GNN beats it by 0.2 points, you have not shown practical value
+    yet — you've shown parity.
 </p>
 
 </section>
@@ -263,7 +265,7 @@
 
 <ol>
     <li><strong>MLP on RDKit descriptors.</strong> Surprisingly close to
-    the Pärn baseline, but with a smoother loss landscape.</li>
+    the descriptor baseline, but with a smoother loss landscape.</li>
     <li><strong>1D-CNN over Morgan fingerprints.</strong> Marginally
     better, especially on large metabolites.</li>
     <li><strong>SMILES Transformer.</strong> Got within 0.4% of the
@@ -418,7 +420,10 @@
 <h2>References</h2>
 
 <ol>
-    <li>Pärn, J. C. et al. <em>Nature Methods</em> 2017 — IMS-derived CCS for routine metabolomics. <a href="https://www.nature.com/articles/nmeth.4409">link</a></li>
+    <li>Paglia, G. et al. <em>Analytical Chemistry</em> 2014 — Ion mobility derived collision cross sections to support metabolomics applications. <a href="https://doi.org/10.1021/ac500405x">link</a></li>
+    <li>Zheng, X. et al. <em>Chemical Science</em> 2017 — A structural examination and collision cross section database for over 500 metabolites and xenobiotics. <a href="https://doi.org/10.1039/c7sc03464d">link</a></li>
+    <li>Lenski, M. et al. <em>Metabolites</em> 2023 — Prediction of a large-scale database of CCS and retention time to reduce false positive annotations. <a href="https://doi.org/10.3390/metabo13020282">link</a></li>
+    <li>Ross, D. H., Cho, J. H. &amp; Xu, L. <em>Analytical Chemistry</em> 2020 — CCSBase: a three-dimensional molecular descriptor database. <a href="https://doi.org/10.1021/acs.analchem.9b05772">link</a></li>
     <li>Baker, E. S. et al. <em>Nature Methods</em> 2023 — METLIN-CCS: an ion mobility spectrometry collision cross section database. <a href="https://doi.org/10.1038/s41592-023-02078-5">link</a></li>
     <li>Ramajo-Fernández, G. et al. <em>IWBBIO 2024</em> — Training deep-learning networks on METLIN-CCS. <a href="https://doi.org/10.1007/978-3-031-64636-2_17">link</a></li>
     <li>RDKit: open-source cheminformatics. <a href="https://www.rdkit.org/">link</a></li>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        It Said Ten References. The Workspace Had Four. |
+        Guillermo Ramajo Fernández
+    </title>
+
+    <meta name="description"
+        content="Two citation bugs in BioResearch AI: a report that cited ten papers from a four-paper workspace, and a workspace whose deleted papers came back. Both were structural, not model failures.">
+
+    <meta property="og:title" content="It Said Ten References. The Workspace Had Four.">
+    <meta property="og:description" content="Two citation bugs in BioResearch AI, and the structural invariants that closed them.">
+    <meta property="og:type" content="article">
+    <meta property="article:published_time" content="2026-12-28">
+    <meta property="article:author" content="Guillermo Ramajo Fernández">
+
+    <link rel="icon" href="../assets/images/favicon.ico">
+    <link rel="stylesheet" href="../assets/css/style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+</head>
+
+<body>
+
+<header>
+
+    <nav>
+
+        <div class="logo">
+            <a href="../index.html" style="color:inherit;">GRF</a>
+        </div>
+
+        <button id="menu-btn" aria-label="Open navigation">☰</button>
+
+        <ul id="nav-menu">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="../projects.html">Projects</a></li>
+            <li><a href="../publications.html">Publications</a></li>
+            <li><a href="../writing.html">Writing</a></li>
+            <li><a href="../about.html">About</a></li>
+            <li><a href="../cv.html">CV</a></li>
+            <li><a href="../contact.html">Contact</a></li>
+        </ul>
+
+    </nav>
+
+</header>
+
+<main class="container">
+
+<article>
+
+<header class="article-header">
+
+    <div class="meta">
+        <span>December 28, 2026</span>
+        <span class="dot">·</span>
+        <span>Engineering note</span>
+        <span class="dot">·</span>
+        <span class="reading-time">~ 12 min read</span>
+    </div>
+
+    <h1>It Said Ten References. The Workspace Had Four.</h1>
+
+    <p class="lede">
+        Two reports that cited the wrong number of papers turned out not to be model failures at all: one was an invariant that was true by accident, the other was a second writer in the frontend. Both fixes moved the rule into the code that owns the data.
+    </p>
+
+    <div class="author-byline">
+        <div class="avatar">GRF</div>
+        <div>
+            <strong style="color:var(--text);">Guillermo Ramajo Fernández</strong>
+            · AI Research Scientist, Universidad CEU San Pablo
+        </div>
+    </div>
+
+</header>
+
+<div class="tldr-box">
+    <h2>In short</h2>
+    <ul>
+        <li>A report citing ten references from a four-paper workspace was never the model's fault: the rule was held by a chain of five calls, not by the entity.</li>
+        <li>The bibliography is now always equal to the workspace corpus, in three ordered phases, with no cap.</li>
+        <li>Deleted papers came back because the frontend had a local-only remove path; there is now one writer, the server, and the store mirrors it.</li>
+        <li>Same lesson as before: an invariant that lives in a call path is a coincidence with good documentation.</li>
+    </ul>
+</div>
+
+<p class="post-figure" style="text-align:center;">
+    <img src="../assets/images/article-ten-references.png"
+         alt="Cover: It said ten references, the workspace had four"
+         class="article-image" style="max-width:100%;">
+</p>
+
+<p>
+    The last edition ended on a question I could not answer: whether a report whose title, state and provenance are all correct is more likely to be read critically than one that is obviously broken. I still have no measurement of that.
+</p>
+
+<p>
+    But I did find the sharper version of the problem, and it is not about being read. It is about what the report cites. Twice this year I clicked Generate Report with four papers in the workspace and got a report citing ten. The second time, going back to the workspace showed twenty again — the sixteen I had removed had come back on their own.
+</p>
+
+<p>
+    Both were real bugs. Neither was the model hallucinating. Both were the same class of failure, and it took me two attempts to see it.
+</p>
+
+<h2>Ten references from four papers</h2>
+
+<p>
+    The rule I care about is simple: the executive report may cite only the papers in the workspace at the moment Generate was clicked. Fewer is fine. More is not.
+</p>
+
+<p>
+    The generator did not learn that rule. It held it by accident. The generation path re-runs the summary step first, the mapper emits at most one citation per unique DOI, so the count happened to come out below the workspace count. Every step of that chain is true, and none of them is the rule. Nothing in the system would have objected if one of them stopped being true.
+</p>
+
+<p>
+    So I moved the rule into the entity. <code>ResearchSession.set_report</code> now refuses a report whose citations are not a subset of <code>session.papers</code>, and the paper-mutation helpers clear the summary and the report so a stale one can never survive a corpus change. The invariant is structural: future code that touches a report cannot violate it by forgetting.
+</p>
+
+<h2>Then the report cited ten when the workspace had twenty</h2>
+
+<p>
+    That fix was right and it was not enough. The next complaint was the opposite direction: a workspace with twenty papers produced a report with ten citations, and the user wanted all twenty in the bibliography — for transparency, and to be able to check that removing a paper actually removes it from the report.
+</p>
+
+<p>
+    The cause was a cap. <code>_MAX_CITATIONS = 20</code> had been sitting in the report mapper since the first design, and its assumption — that a real session summarises twenty papers and the report UI only has room for a curated subset — had quietly stopped matching the product.
+</p>
+
+<p>
+    The mapper also only emitted papers the model actually mentioned. If the model cited ten of the twenty, citing those ten was the correct output for the code that existed. The twenty were not due to the model. They were due to the cap doing arithmetic the product no longer wanted.
+</p>
+
+<p>
+    The fix removed the cap and made the bibliography always equal the corpus, in three phases: papers the body cites by marker first, in the order the markers appear; then papers it matches by title or DOI, in first-appearance order; then every remaining workspace paper, in corpus order. Deduplication runs across all three.
+</p>
+
+<h2>The papers that came back</h2>
+
+<p>
+    The third one is the one I did not expect, because it was not in Python.
+</p>
+
+<p>
+    A workspace had twenty papers. The user removed sixteen. The report generated from the four. Then going back to the workspace showed twenty again.
+</p>
+
+<p>
+    I assumed a backend bug. It was in the frontend. <code>handleRemovePaper</code> in the Workspace page was bound to a local state-store action, and that action filtered the papers in the client without ever calling the DELETE endpoint. The UI showed four, the database had twenty, and the next page mount re-fetched the real workspace and overwrote the store with it.
+</p>
+
+<p>
+    The backend was correct the whole time: the endpoint, the entity's remove, the repository. The client just had a second, silent way to change the corpus.
+</p>
+
+<p>
+    So there is now exactly one. Every workspace mutation goes through the server and the store is a write-once mirror of the response. The local mutation paths are deleted, not deprecated.
+</p>
+
+<h2>What I'd Actually Do First</h2>
+
+<ol>
+    <li>Put the rule where the state lives, not in the path that reads it. The citation rule was true along one chain of five calls. A five-call chain is not an invariant; it is a coincidence with good documentation.</li>
+    <li>If the count is wrong, ask which number is the source of truth. "Ten references" was never the model's problem. It was a cap left from a design decision nobody had revisited.</li>
+    <li>When a deletion does not stick, look for a second writer before debugging the first. The backend was not broken. Something else was writing the same list.</li>
+</ol>
+
+<h2>The Open Question</h2>
+
+<p>
+    None of this improves the biology. It is the same work I wrote about last time, one layer down: the report now cannot cite a paper the workspace does not hold, and the workspace cannot quietly forget a paper you removed.
+</p>
+
+<p>
+    What I still cannot tell you is whether any of that changes what a reader does with the report. A report whose citations are provably a subset of its inputs is more trustworthy to me. Whether it is more trustworthy to someone deciding whether to read it is a different claim, and I do not have data on either side of it.
+</p>
+
+<p>
+    If you have instrumented this — whether a citation you could check changed how much you trusted the thing citing it — I would like to read how you measured it.
+</p>
+
+<section class="references">
+
+<h2>References</h2>
+
+<ol>
+    <li>ADR-019 — Citation-subset invariant. <a href="https://github.com/grfone/bioresearch-ai/blob/master/docs/adr/ADR-019-citation-subset-invariant.md" target="_blank" rel="noopener">github.com/grfone/bioresearch-ai/blob/master/docs/adr/ADR-019-citation-subset-invariant.md</a></li>
+    <li>ADR-020 — Bibliography equals workspace papers. <a href="https://github.com/grfone/bioresearch-ai/blob/master/docs/adr/ADR-020-bibliography-equals-workspace-papers.md" target="_blank" rel="noopener">github.com/grfone/bioresearch-ai/blob/master/docs/adr/ADR-020-bibliography-equals-workspace-papers.md</a></li>
+    <li>ADR-021 — Workspace corpus is server-authoritative. <a href="https://github.com/grfone/bioresearch-ai/blob/master/docs/adr/ADR-021-workspace-corpus-server-authoritative.md" target="_blank" rel="noopener">github.com/grfone/bioresearch-ai/blob/master/docs/adr/ADR-021-workspace-corpus-server-authoritative.md</a></li>
+</ol>
+
+</section>
+
+<div class="series-pager">
+    <a href="the-code-that-never-ran.html">
+        <span class="label">Previous</span>
+        <span class="title">The code that never ran</span>
+    </a>
+    <a href="../writing.html">
+        <span class="label">Back to</span>
+        <span class="title">All writing</span>
+    </a>
+</div>
+
+</article>
+
+</main>
+
+<footer>
+
+    <div class="container">
+        <p>© <span id="year"></span> Guillermo Ramajo Fernández</p>
+    </div>
+
+</footer>
+
+<script src="../assets/js/main.js"></script>
+
+</body>
+
+</html>
