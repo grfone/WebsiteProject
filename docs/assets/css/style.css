@@ -215,6 +215,14 @@ nav li{
 
 }
 
+.hero-role{
+    font-size:1.35rem;
+    font-weight:700;
+    line-height:1.2;
+    color:#111827;
+    margin-bottom:1rem;
+}
+
 .hero p{
 
     max-width:720px;
